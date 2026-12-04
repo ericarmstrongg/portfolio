@@ -17,7 +17,7 @@ const roster = {
 
 /** The same contract as `d1Store`, in memory: unfiltered rows, author-scoped edits. */
 function mem() {
-  const about = {}; const assigns = {}; let hints = []; let next = 1; let bought = [];
+  const about = {}; const assigns = {}; let hints = []; let next = 1; let bought = []; let replies = [];
   return {
     getAbout: async () => structuredClone(about),
     setAbout: async (id, gift, book, details, t) => { about[id] = { gift, book, details: details ?? about[id]?.details ?? {}, updated: t }; },
@@ -25,14 +25,24 @@ function mem() {
     getAllAssignments: async () => Object.entries(assigns).flatMap(([giver, rows]) => rows.map((r) => ({ giver, ...r }))),
     setAssignment: async (g, rows) => { assigns[g] = rows; },
     getAllBought: async () => bought.map((b) => ({ ...b })),
-    setBought: async (giver, receiver, kind, on) => {
-      bought = bought.filter((b) => !(b.giver === giver && b.receiver === receiver && b.kind === kind));
-      if (on) bought.push({ giver, receiver, kind });
+    setBought: async (giver, receiver, kind, on, t, note = null) => {
+      const old = bought.find((b) => b.giver === giver && b.receiver === receiver && b.kind === kind);
+      bought = bought.filter((b) => b !== old);
+      if (on) bought.push({ giver, receiver, kind, note: note ?? old?.note ?? "" });
     },
     getHints: async () => hints.map((h) => ({ ...h })),
     addHint: async (subject, author, text, t) => { const id = next++; hints.push({ id, subject, author, text, updated: t }); return id; },
     updateHint: async (id, author, text, t) => { const h = hints.find((x) => x.id === id && x.author === author); if (h) { h.text = text; h.updated = t; } return h ? 1 : 0; },
-    deleteHint: async (id, author) => { const n = hints.length; hints = hints.filter((x) => !(x.id === id && x.author === author)); return n - hints.length; },
+    deleteHint: async (id, author) => {
+      const n = hints.length; hints = hints.filter((x) => !(x.id === id && x.author === author));
+      if (n !== hints.length) replies = replies.filter((r) => r.hint !== id);
+      return n - hints.length;
+    },
+    getReplies: async () => replies.map((r) => ({ ...r })),
+    hintSubject: async (id) => hints.find((h) => h.id === id)?.subject ?? null,
+    addReply: async (hint, author, text, t) => { const id = next++; replies.push({ id, hint, author, text, updated: t }); return id; },
+    updateReply: async (id, author, text, t) => { const r = replies.find((x) => x.id === id && x.author === author); if (r) { r.text = text; r.updated = t; } return r ? 1 : 0; },
+    deleteReply: async (id, author) => { const n = replies.length; replies = replies.filter((x) => !(x.id === id && x.author === author)); return n - replies.length; },
   };
 }
 const env = { MINIAPP_KEY_SECRET: secret, ASSETS: { fetch: async (r) => new Response("asset:" + new URL(r.url).pathname) } };
@@ -140,7 +150,11 @@ test("nobody else can see your assignment", async () => {
   assert.deepEqual((await me(h, tom)).assignment, { gifts: [], book: null });
   // And a person's entry carries nothing about who they're buying for — the key set is pinned, so a field
   // added later has to be added here on purpose.
-  assert.deepEqual(Object.keys(personIn(await me(h, tom), "eric")).sort(), ["about", "canEdit", "hints", "id", "kid", "name"]);
+  assert.deepEqual(Object.keys(personIn(await me(h, tom), "eric")).sort(), ["about", "canEdit", "gotten", "hints", "id", "kid", "name"]);
+  // `gotten` is about what's been bought *for* a person and carries no giver, so it can't name Eric's people either.
+  await api(h, eric, "/bought", "PUT", { person: "rob", kind: "gift", bought: true, note: "socks" });
+  const robSeen = personIn(await me(h, tom), "rob").gotten;
+  assert.deepEqual(robSeen.map((g) => Object.keys(g).sort()), [["kind", "mine", "note"]]);
 });
 
 test("saving again replaces rather than adds", async () => {
@@ -397,7 +411,7 @@ test("every field has a unique key, a group the page knows, and a label", () => 
   assert.equal(new Set(DETAIL_FIELDS.map((f) => f.key)).size, DETAIL_FIELDS.length);
   for (const f of DETAIL_FIELDS) {
     assert.ok(["sizes", "likes"].includes(f.group), f.key);
-    assert.ok(f.label && f.placeholder, f.key);
+    assert.ok(f.label, f.key);
   }
 });
 
@@ -440,7 +454,7 @@ test("ticking somebody off is yours alone", async () => {
   const h = mk(); const eric = await session(h, "eric"); const tom = await session(h, "tom"); const luisa = await session(h, "luisa");
   await api(h, eric, "/assignment", "PUT", { gifts: ["tom"], book: null });
   assert.equal((await api(h, eric, "/bought", "PUT", { person: "tom", kind: "gift", bought: true })).status, 200);
-  assert.deepEqual((await me(h, eric)).bought, [{ person: "tom", kind: "gift" }]);
+  assert.deepEqual((await me(h, eric)).bought, [{ person: "tom", kind: "gift", note: "" }]);
   assert.deepEqual((await me(h, luisa)).bought, []);
   // The person it's for sees no trace of it anywhere.
   assert.ok(!JSON.stringify(await me(h, tom)).includes('"bought":true'));
@@ -452,7 +466,7 @@ test("ticking somebody off is yours alone", async () => {
 test("a couple's book is one tick, whichever partner it's ticked against", async () => {
   const h = mk(); const eric = await session(h, "eric");
   await api(h, eric, "/bought", "PUT", { person: "anne", kind: "book", bought: true });
-  assert.deepEqual((await me(h, eric)).bought, [{ person: "rob", kind: "book" }]);
+  assert.deepEqual((await me(h, eric)).bought, [{ person: "rob", kind: "book", note: "" }]);
   await api(h, eric, "/bought", "PUT", { person: "rob", kind: "book", bought: false });
   assert.deepEqual((await me(h, eric)).bought, []);
 });
@@ -510,4 +524,77 @@ test("the survey module is served behind the gate, and nothing else under /ss is
   assert.equal(await res.text(), "asset:/ss/survey.js");
   // Any other path is still the page, not an arbitrary asset.
   assert.equal(await (await h(req("/ss/roster.js", { headers: { Cookie: tom } }), env)).text(), "asset:/ss/");
+});
+
+// ── What you got: a note on a tick, read by everybody but the person it's for ──
+
+test("a note on a tick is read by everybody but its subject, with no giver's name", async () => {
+  const h = mk(); const eric = await session(h, "eric"); const tom = await session(h, "tom"); const luisa = await session(h, "luisa");
+  await api(h, eric, "/assignment", "PUT", { gifts: ["tom"], book: null });
+  assert.equal((await api(h, eric, "/bought", "PUT", { person: "tom", kind: "gift", bought: true, note: "  a fly reel  " })).status, 200);
+  assert.deepEqual((await me(h, eric)).bought, [{ person: "tom", kind: "gift", note: "a fly reel" }]);
+  assert.deepEqual(personIn(await me(h, eric), "tom").gotten, [{ kind: "gift", note: "a fly reel", mine: true }]);
+  const luisaSees = personIn(await me(h, luisa), "tom").gotten;
+  assert.deepEqual(luisaSees, [{ kind: "gift", note: "a fly reel", mine: false }]);
+  assert.ok(!JSON.stringify(luisaSees).includes("ERIC") && !JSON.stringify(luisaSees).includes("eric"));
+  assert.ok(!JSON.stringify(await me(h, tom)).includes("fly reel"));
+});
+
+test("a couple's book note is hidden from both partners", async () => {
+  const h = mk(); const eric = await session(h, "eric"); const rob = await session(h, "rob"); const anne = await session(h, "anne"); const tom = await session(h, "tom");
+  await api(h, eric, "/bought", "PUT", { person: "anne", kind: "book", bought: true, note: "Middlemarch" });
+  assert.ok(!JSON.stringify(await me(h, rob)).includes("Middlemarch"));
+  assert.ok(!JSON.stringify(await me(h, anne)).includes("Middlemarch"));
+  // Everybody else sees it on both partners' pages.
+  const view = await me(h, tom);
+  assert.equal(personIn(view, "rob").gotten[0].note, "Middlemarch");
+  assert.equal(personIn(view, "anne").gotten[0].note, "Middlemarch");
+});
+
+test("a tick without a note keeps the note; unticking drops it; a runaway note is refused", async () => {
+  const h = mk(); const eric = await session(h, "eric");
+  await api(h, eric, "/bought", "PUT", { person: "tom", kind: "gift", bought: true, note: "reel" });
+  await api(h, eric, "/bought", "PUT", { person: "tom", kind: "gift", bought: true });
+  assert.equal((await me(h, eric)).bought[0].note, "reel");
+  await api(h, eric, "/bought", "PUT", { person: "tom", kind: "gift", bought: false });
+  await api(h, eric, "/bought", "PUT", { person: "tom", kind: "gift", bought: true });
+  assert.equal((await me(h, eric)).bought[0].note, "");
+  for (const note of ["x".repeat(301), 5]) assert.equal((await api(h, eric, "/bought", "PUT", { person: "tom", kind: "gift", bought: true, note })).status, 400);
+});
+
+// ── Replies to hints ─────────────────────────────────────────────────────────
+
+test("a reply is read by everybody who can read its hint, and never by the hint's subject", async () => {
+  const h = mk(); const eric = await session(h, "eric"); const tom = await session(h, "tom"); const anne = await session(h, "anne");
+  const { id } = await (await api(h, eric, "/hints", "POST", { subject: "tom", text: "reel" })).json();
+  assert.equal((await api(h, anne, `/hints/${id}/replies`, "POST", { text: "  he has two already  " })).status, 200);
+  const replies = personIn(await me(h, eric), "tom").hints[0].replies;
+  assert.deepEqual(replies.map((r) => [r.author, r.text, r.mine]), [["ANNE", "he has two already", false]]);
+  assert.equal(personIn(await me(h, anne), "tom").hints[0].replies[0].mine, true);
+  assert.ok(!JSON.stringify(await me(h, tom)).includes("two already"));
+});
+
+test("the subject can't reply to a hint about them, and nobody can reply to nothing", async () => {
+  const h = mk(); const eric = await session(h, "eric"); const tom = await session(h, "tom");
+  const { id } = await (await api(h, eric, "/hints", "POST", { subject: "tom", text: "reel" })).json();
+  assert.equal((await api(h, tom, `/hints/${id}/replies`, "POST", { text: "I can see you" })).status, 404);
+  assert.equal((await api(h, eric, `/hints/9999/replies`, "POST", { text: "x" })).status, 404);
+  for (const text of ["   ", "x".repeat(2001), 3]) assert.equal((await api(h, eric, `/hints/${id}/replies`, "POST", { text })).status, 400);
+  assert.equal(personIn(await me(h, eric), "tom").hints[0].replies.length, 0);
+});
+
+test("only a reply's author can change or delete it; deleting the hint takes its replies", async () => {
+  const h = mk(); const eric = await session(h, "eric"); const anne = await session(h, "anne");
+  const { id: hint } = await (await api(h, eric, "/hints", "POST", { subject: "tom", text: "reel" })).json();
+  const { id } = await (await api(h, anne, `/hints/${hint}/replies`, "POST", { text: "yes" })).json();
+  assert.equal((await api(h, eric, `/replies/${id}`, "PUT", { text: "no" })).status, 404);
+  assert.equal((await api(h, eric, `/replies/${id}`, "DELETE", {})).status, 404);
+  assert.equal((await api(h, anne, `/replies/${id}`, "PUT", { text: "yes!" })).status, 200);
+  assert.equal(personIn(await me(h, eric), "tom").hints[0].replies[0].text, "yes!");
+  // Somebody else deleting the hint fails and leaves the replies alone.
+  assert.equal((await api(h, anne, `/hints/${hint}`, "DELETE", {})).status, 404);
+  assert.equal(personIn(await me(h, eric), "tom").hints[0].replies.length, 1);
+  await api(h, eric, `/hints/${hint}`, "DELETE", {});
+  const { id: again } = await (await api(h, eric, "/hints", "POST", { subject: "tom", text: "waders" })).json();
+  assert.deepEqual(personIn(await me(h, anne), "tom").hints.map((x) => [x.id, x.replies.length]), [[again, 0]]);
 });

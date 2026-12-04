@@ -5,22 +5,24 @@
 // size that saves and is never shown. Adding a field is an edit here and a deploy — no migration, because
 // they all live in one JSON column.
 //
+// Only "Other sizes" carries a placeholder: it's the one field whose label doesn't say what goes in it.
+//
 // Each value is free text on purpose. "M", "15½ / 34", "women's 8, men's 6½", "32 × 30 but likes it loose" are
 // all real answers, and a picker that can only hold one of them is a picker people skip.
 
 export const DETAIL_FIELDS = [
   // ── Sizes ──
-  { key: "top", group: "sizes", label: "Shirt / top", placeholder: "M, or 15½ × 34", chips: ["XS", "S", "M", "L", "XL", "XXL"] },
-  { key: "sweater", group: "sizes", label: "Sweater / jacket", placeholder: "L", chips: ["XS", "S", "M", "L", "XL", "XXL"] },
-  { key: "pants", group: "sizes", label: "Pants", placeholder: "32 × 30, or 8" },
-  { key: "shoes", group: "sizes", label: "Shoes", placeholder: "US 10½, or women's 8" },
+  { key: "top", group: "sizes", label: "Shirt / top", chips: ["XS", "S", "M", "L", "XL", "XXL"] },
+  { key: "sweater", group: "sizes", label: "Sweater / jacket", chips: ["XS", "S", "M", "L", "XL", "XXL"] },
+  { key: "pants", group: "sizes", label: "Pants" },
+  { key: "shoes", group: "sizes", label: "Shoes" },
   { key: "otherSizes", group: "sizes", label: "Other sizes", placeholder: "Hat, gloves, ring, dress, PJs…" },
   // ── Favorites ──
-  { key: "colors", group: "likes", label: "Favorite colors", placeholder: "Navy, forest green — no orange" },
-  { key: "treats", group: "likes", label: "Snacks, treats & drinks", placeholder: "Dark chocolate, IPAs, oat-milk latte" },
-  { key: "brands", group: "likes", label: "Stores & brands", placeholder: "Patagonia, REI, the local bookshop" },
-  { key: "stocking", group: "likes", label: "Stocking stuffers", placeholder: "Hand warmers, dark chocolate, a scratch-off" },
-  { key: "avoid", group: "likes", label: "Allergies & no-thanks", placeholder: "Nut allergy, no scented candles, has enough mugs" },
+  { key: "colors", group: "likes", label: "Favorite colors" },
+  { key: "treats", group: "likes", label: "Snacks, treats & drinks" },
+  { key: "brands", group: "likes", label: "Stores & brands" },
+  { key: "stocking", group: "likes", label: "Stocking stuffers" },
+  { key: "avoid", group: "likes", label: "Allergies & no-thanks" },
 ];
 
 // Long enough for a stocking list the survey builds; short enough that nobody pastes an essay into "Shoes".

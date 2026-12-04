@@ -6,6 +6,12 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": ["-m", "http.server", "8000", "--directory", "portfolio"],
       "port": 8000
+    },
+    {
+      "name": "secret-santa",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["wrangler", "dev", "--local", "--port", "8787"],
+      "port": 8787
     }
   ]
 }

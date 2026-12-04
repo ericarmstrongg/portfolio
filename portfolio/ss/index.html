@@ -29,8 +29,9 @@
 
   /* ── Snow: CSS transforms only, so it runs on the compositor and costs the page nothing per frame. ── */
   #snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  /* White on a pale sky disappears, so each flake carries a soft blue-grey halo that gives it an edge. */
   #snow i{position:absolute;top:0;border-radius:50%;background:#fff;
-    box-shadow:0 0 2px rgba(45,93,139,.3);animation:fall linear infinite;will-change:transform}
+    box-shadow:0 0 1px rgba(45,93,139,.55),0 0 6px rgba(45,93,139,.28);animation:fall linear infinite;will-change:transform}
   @keyframes fall{
     0%{transform:translate3d(0,-3vh,0)}
     50%{transform:translate3d(calc(var(--x) * .5 + var(--s)),50vh,0)}
@@ -190,24 +191,26 @@
   .dot{width:8px;height:8px;border-radius:50%;background:var(--gift);display:inline-block}
   .tag.done{opacity:.75}
 
-  /* ── Shopping: the three jobs, in order ── */
-  .steps{list-style:none;margin:12px 0 4px;padding:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
-  .steps li+li{border-top:1px solid var(--line)}
-  .steps a,.steps button,.steps div{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;background:none;border:0;color:inherit;text-decoration:none;font:inherit;text-align:left}
-  .steps a span:nth-child(2),.steps button span:nth-child(2),.steps div span:nth-child(2){flex:1}
-  .steps li.ok{color:var(--muted)}
-  .num{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--field-line);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;color:var(--muted)}
-  .num.ok{background:var(--book);border-color:var(--book);color:#fff}
-  .alldone{background:var(--book-soft);color:var(--book);border-radius:12px;padding:12px 16px;font-weight:600;margin:12px 0 4px}
-  .news{margin:14px 0 0}
+  .card.none{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .card.none .btn{margin:0}
+  .ch.next{margin-top:26px}
 
   /* ── A person ── */
   .back{display:inline-block;color:var(--accent);text-decoration:none;font-weight:600;font-size:15px;margin:2px 0 8px}
   .pn{font-size:28px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .ticks{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
-  .tick{display:flex;align-items:flex-start;gap:12px;background:var(--card);border:1px solid var(--field-line);border-radius:14px;padding:13px 15px;cursor:pointer;font-weight:600;font-size:16px}
+  .tickbox{background:var(--card);border:1px solid var(--field-line);border-radius:14px}
+  .tickbox:has(.tick input:checked){background:var(--book-soft);border-color:#b9d8c9}
+  .tick{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;cursor:pointer;font-weight:600;font-size:16px}
   .tick input{width:22px;height:22px;accent-color:var(--book);margin:0;flex:none}
-  .tick:has(input:checked){background:var(--book-soft);border-color:#b9d8c9;color:var(--book)}
+  .tick:has(input:checked){color:var(--book)}
+  .gotnote{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 15px 13px 49px}
+  .gotnote input.detail{flex:1 1 180px;padding:7px 10px;font-size:15px;border-color:#b9d8c9}
+  .gotnote .status{font-size:13px}
+  .gotten{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .gotten li{display:flex;gap:10px;align-items:baseline;background:var(--well);border-radius:12px;padding:9px 12px}
+  .gotten .k{font-size:12.5px;font-weight:600;color:var(--muted);flex:none;white-space:nowrap}
+  .gotten .you{color:var(--faint);font-size:13px;margin-left:auto;flex:none}
   .tick .sub{display:block;font-weight:500;font-size:13.5px;color:var(--muted);margin-top:2px}
   .card.answers{padding:4px 18px 18px}
   .sec{padding-top:18px}
@@ -232,6 +235,10 @@
   .pchips span{background:#fff;border:1px solid var(--field-line);border-radius:999px;padding:5px 12px;font-size:14.5px}
   .hints li{background:none;border-left:3px solid var(--field-line);border-radius:0;padding:2px 0 2px 12px}
   .hints li .text{font-size:15.5px}
+  .hints .replies{list-style:none;margin:8px 0 0;padding:0}
+  .hints .replies li{border-left:2px solid var(--line);padding:1px 0 1px 10px;margin:6px 0 0}
+  .hints .replies li .text{font-size:15px}
+  .hints .add.reply{margin-top:8px}
   .btn.small{padding:7px 14px;font-size:14.5px;margin-top:12px}
   .sec .add{margin-top:12px;padding-top:0;border-top:0}
 
@@ -241,6 +248,8 @@
   .cta.big .btn{font-size:16.5px;padding:12px 18px}
   .cta.big .link{font-size:14.5px;align-self:center}
   .card.editor{padding:4px 0 16px}
+  .card.giftbox .sh{margin-bottom:10px;font-weight:600;font-size:16px;gap:10px}
+  .card.giftbox .sh span{font-size:18px}
   .fold summary{display:flex;align-items:center;gap:10px;padding:15px 18px;cursor:pointer;list-style:none}
   .fold summary::-webkit-details-marker{display:none}
   .fold summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--faint);border-bottom:2px solid var(--faint);transform:rotate(45deg);margin:-4px 2px 0 4px;transition:transform .15s}
@@ -275,16 +284,16 @@ const api = (path, method = "GET", body) =>
   fetch("/ss/api" + path, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body && JSON.stringify(body) })
     .then((r) => (r.ok ? r.json() : Promise.reject(r)));
 
-// ── Snow. A few dozen dots, three depths by size and opacity, each animated by CSS alone. ──
+// ── Snow. Several dozen dots, depth by size and opacity, each animated by CSS alone. ──
 (function snow() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const n = Math.min(44, Math.max(18, Math.round(innerWidth / 16)));
+  const n = Math.min(80, Math.max(40, Math.round(innerWidth / 8)));
   let h = "";
   for (let i = 0; i < n; i++) {
     const depth = Math.random(); // 0 = far, 1 = near
-    const size = (1.6 + depth * 3.4).toFixed(1);
+    const size = (2.6 + depth * 4.6).toFixed(1);
     const dur = (30 - depth * 14 + Math.random() * 6).toFixed(1);
-    h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${size}px;height:${size}px;opacity:${(0.5 + depth * 0.45).toFixed(2)};` +
+    h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;width:${size}px;height:${size}px;opacity:${(0.7 + depth * 0.3).toFixed(2)};` +
       `animation-duration:${dur}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s;` +
       `--x:${Math.round((Math.random() - 0.5) * 90)}px;--s:${Math.round(8 + Math.random() * 22)}px"></i>`;
   }
@@ -293,7 +302,7 @@ const api = (path, method = "GET", body) =>
 
 const PROMPTS = {
   gift: { label: "Gift ideas", placeholder: "Hobbies, things you've been eyeing, a wish-list link — anything that would make a good gift." },
-  book: { label: "Book ideas", placeholder: "What you like to read, a few favorites, authors or genres you'd try — and what you've already read, so nobody repeats it." },
+  book: { label: "Book ideas" },
 };
 
 let state;
@@ -313,36 +322,37 @@ function writeSeen() { if (!state) return; try { localStorage.setItem(seenKey(),
 addEventListener("pagehide", writeSeen);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") writeSeen(); });
 const isNewHint = (h) => !!since && !h.mine && h.updated > since;
+const isNewReply = isNewHint; // same shape, same rule
+const hintIsNew = (h) => isNewHint(h) || (h.replies || []).some(isNewReply);
 const hasDetails = (about) => Object.keys(about.details || {}).length > 0;
 const isNewAbout = (p) => !!since && p.about.updated > since && !!(p.about.gift.trim() || p.about.book.trim() || hasDetails(p.about));
-const newHints = (p) => p.hints.filter(isNewHint).length;
+const newHints = (p) => p.hints.filter(hintIsNew).length;
 
 // ── Where you are ─────────────────────────────────────────────────────────────
-// Three tabs in the order you use them — say what you'd like, then shop, then browse — plus one page per person,
-// reached from either list. The person page is the only place a person is drawn in full, so there is one place to
-// read their answers, one place to tick them off and one place to leave a hint.
+// Two tabs — say what you'd like, then read everybody else's — plus one page per person, reached from Wishlists.
+// The person page is the only place a person is drawn in full, so there is one place to read their answers, one
+// place to tick them off and one place to leave a hint.
 const TABS = [
   { id: "me", label: "Me" },
-  { id: "shop", label: "Shopping" },
-  { id: "people", label: "People" },
+  { id: "wishlists", label: "Wishlists" },
   { id: "organizer", label: "Organizer", organizerOnly: true },
 ];
 const tabs = () => TABS.filter((t) => !t.organizerOnly || state.isOrganizer);
-const OLD = { list: "shop", everyone: "people" }; // links from before the redesign still land somewhere sensible
+// Links from before Shopping and People were merged still land somewhere sensible.
+const OLD = { list: "wishlists", everyone: "wishlists", shop: "wishlists", people: "wishlists" };
 
-/** `{tab, person?, kid?}` from the URL. A person page belongs to whichever list you came from. */
+/** `{tab, person?, kid?}` from the URL. A person page sits under Wishlists. */
 function route() {
   const h = location.hash.slice(1);
   const [head, arg] = h.split("/");
-  if (head === "p" && arg && personOf(arg)) return { tab: lastList, person: arg };
+  if (head === "p" && arg && personOf(arg)) return { tab: "wishlists", person: arg };
   if (head === "me" && arg && state.people.some((p) => p.id === arg && p.kid && p.canEdit)) return { tab: "me", kid: arg };
   const id = OLD[head] ?? head;
   return { tab: tabs().some((t) => t.id === id) ? id : landing() };
 }
 const currentTab = () => route().tab;
-let lastList = "shop"; // where a person page's Back goes
-/** First visit lands on Me until you've written something — it's the first job — and on Shopping after that. */
-const landing = () => (aboutEmpty(state.me.about) ? "me" : "shop");
+/** First visit lands on Me until you've written something — it's the first job — and on Wishlists after that. */
+const landing = () => (aboutEmpty(state.me.about) ? "me" : "wishlists");
 const aboutEmpty = (a) => !a.gift.trim() && !a.book.trim() && !hasDetails(a);
 
 async function load() {
@@ -361,7 +371,8 @@ const bookName = (id) => (coupleOf(id) || [id]).map((x) => nameOf(x)).join(" and
 const partnerOf = (id) => (coupleOf(id) || []).find((x) => x !== id);
 const target = (id, kind) => (kind === "book" ? bookKey(id) : id);
 const hasBook = (id) => !!state.assignment.book && bookKey(id) === state.assignment.book;
-const isBought = (id, kind) => state.bought.some((b) => b.kind === kind && b.person === target(id, kind));
+const boughtRow = (id, kind) => state.bought.find((b) => b.kind === kind && b.person === target(id, kind));
+const isBought = (id, kind) => !!boughtRow(id, kind);
 const collabs = (id, kind) => state.collaborators.find((c) => c.kind === kind && c.person === target(id, kind))?.givers ?? [];
 const nameOf = (id) => (id === state.me.id ? state.me.name : state.people.find((p) => p.id === id)?.name ?? id);
 const personOf = (id) => state.people.find((p) => p.id === id);
@@ -408,8 +419,20 @@ function tickLine(p, kind) {
     : others.length === 1
       ? `${esc(others[0].name)} is getting ${esc(who)} ${thing} too · ${others[0].bought ? "already got it" : "not yet"}`
       : `Also getting ${esc(who)} ${thing}: ${others.map((g) => `${esc(g.name)} (${g.bought ? "got it" : "not yet"})`).join(", ")}`;
-  return `<label class="tick"><input type="checkbox" data-bought="${kind}" data-for="${esc(p.id)}" ${isBought(p.id, kind) ? "checked" : ""}>
-    <span>${label}${sub ? `<span class="sub">${sub}</span>` : ""}</span></label>`;
+  const got = boughtRow(p.id, kind);
+  // Once it's ticked: an optional line for what you got, shown to everybody but them so nobody doubles up.
+  const note = got ? `<div class="gotnote" data-note-for="${esc(p.id)}" data-kind="${kind}">
+      ${draftInput(`note:${p.id}:${kind}`, got.note || "", `maxlength="300" autocomplete="off" placeholder="What did you get? (optional)" aria-label="What you got"`)}
+      <button class="link" data-action="save-note">Save</button><span class="status"></span></div>` : "";
+  return `<div class="tickbox"><label class="tick"><input type="checkbox" data-bought="${kind}" data-for="${esc(p.id)}" ${got ? "checked" : ""}>
+    <span>${label}${sub ? `<span class="sub">${sub}</span>` : ""}</span></label>${note}</div>`;
+}
+
+/** What's already been got for somebody, without who got it. The Worker leaves it out for the person it's for. */
+function gottenSection(p) {
+  if (!p.gotten || !p.gotten.length) return "";
+  return `<div class="card"><section><h3 class="sh"><span aria-hidden="true">🛍️</span>Already bought<span class="aside">Hidden from ${esc(p.name)}</span></h3>
+    <ul class="gotten">${p.gotten.map((g) => `<li><span class="k">${g.kind === "book" ? "📕 Book" : "🎁 Gift"}</span><span class="text">${esc(g.note)}</span>${g.mine ? `<span class="you">You</span>` : ""}</li>`).join("")}</ul></section></div>`;
 }
 
 const LIKE_ICON = { colors: "🎨", treats: "🍫", brands: "🛍️", avoid: "⚠️" };
@@ -434,8 +457,15 @@ function answers(p, { bookFirst = false } = {}) {
 }
 
 function hintsSection(p) {
+  const reply = (r) => `<li data-reply="${r.id}"><p class="text">${esc(r.text)}</p>
+      <div class="by">${esc(r.author)}${isNewReply(r) ? ` <span class="tag new">New</span>` : ""}${r.mine ? ` · <button class="link" data-action="edit-reply">Edit</button><button class="link" data-action="delete-reply">Delete</button>` : ""}</div></li>`;
+  const replyForm = (h) => replyFormFor === h.id
+    ? `<div class="add reply" data-add-reply="${h.id}">${draftArea("reply:" + h.id, "", `placeholder="Reply…" autofocus`)}
+        <div class="actions"><button class="btn small" data-action="add-reply">Reply</button><button class="link" data-action="hide-reply-form">Cancel</button><span class="status"></span></div></div>`
+    : "";
   const list = p.hints.map((h) => `<li data-hint="${h.id}"><p class="text">${esc(h.text)}</p>
-      <div class="by">${esc(h.author)}${isNewHint(h) ? ` <span class="tag new">New</span>` : ""}${h.mine ? ` · <button class="link" data-action="edit-hint">Edit</button><button class="link" data-action="delete-hint">Delete</button>` : ""}</div></li>`).join("");
+      <div class="by">${esc(h.author)}${isNewHint(h) ? ` <span class="tag new">New</span>` : ""} · <button class="link" data-action="show-reply-form">Reply</button>${h.mine ? `<button class="link" data-action="edit-hint">Edit</button><button class="link" data-action="delete-hint">Delete</button>` : ""}</div>
+      ${(h.replies || []).length ? `<ul class="replies">${h.replies.map(reply).join("")}</ul>` : ""}${replyForm(h)}</li>`).join("");
   const form = hintFormFor === p.id
     ? `<div class="add" data-add-hint="${esc(p.id)}">${draftArea("hint:" + p.id, "", `placeholder="A gift or book idea for ${esc(p.name)}…" autofocus`)}
         <div class="actions"><button class="btn" data-action="add-hint">Add hint</button><button class="link" data-action="hide-hint-form">Cancel</button><span class="status"></span></div></div>`
@@ -444,6 +474,7 @@ function hintsSection(p) {
     ${list ? `<ul class="hints">${list}</ul>` : `<p class="empty">No hints yet. Know something ${esc(p.name)} would love?</p>`}${form}</section>`;
 }
 let hintFormFor = null;
+let replyFormFor = null; // the hint id whose reply box is open
 
 // ── Shopping ─────────────────────────────────────────────────────────────────
 
@@ -467,56 +498,29 @@ function picker(giver, a, cancellable) {
   </div>`;
 }
 
-function shopTab() {
+/**
+ * Everybody's wish lists, in two lists one after the other: the people you're buying for, then everyone else
+ * (kids included). Changing who you're buying for happens in place, on the first list.
+ */
+function wishlistsTab() {
   const a = state.assignment;
-  const assigned = a.gifts.length > 0 || !!a.book;
-  const things = [...a.gifts.map((id) => [id, "gift"]), ...(a.book ? [[a.book, "book"]] : [])];
-  const got = things.filter(([id, kind]) => isBought(id, kind)).length;
-  const wrote = !aboutEmpty(state.me.about);
-  const steps = [
-    { done: wrote, text: "Tell people what you'd like", href: "#me" },
-    { done: assigned, text: "Add who you're buying for", action: "edit-assignment" },
-    { done: assigned && got === things.length, text: assigned ? `Get the gifts · ${got} of ${things.length}` : "Get the gifts" },
-  ];
-  const allDone = steps.every((s) => s.done);
-  const checklist = allDone ? `<p class="alldone">🎉 You're all set — everything's bought.</p>` : `<ol class="steps">${steps.map((s, i) => {
-    const inner = `<span class="num${s.done ? " ok" : ""}">${s.done ? "✓" : i + 1}</span><span>${s.text}</span>`;
-    return `<li class="${s.done ? "ok" : ""}">${s.href && !s.done ? `<a href="${s.href}">${inner}<span class="chev" aria-hidden="true"></span></a>`
-      : s.action && !s.done ? `<button data-action="${s.action}">${inner}<span class="chev" aria-hidden="true"></span></button>` : `<div>${inner}</div>`}</li>`;
-  }).join("")}</ol>`;
-
-  if (!assigned || editingAssignment) {
-    return `<h2>Shopping</h2>${checklist}
-      <div class="card"><h3 class="ch">Who are you buying for?</h3><p class="intro">Tick the people from Anne's text.</p>${picker(state.me.id, a, assigned)}</div>
-      <p class="note">🔒 ${seenBy()}</p>`;
-  }
   // A shared book puts both partners on your list: you're shopping from both of their notes.
-  const ids = [...new Set([...a.gifts, ...(a.book ? coupleOf(a.book) || [a.book] : [])])];
-  const people = ids.map(personOf).filter(Boolean);
-  const news = people.flatMap((p) => {
-    const n = newHints(p);
-    return [...(n ? [`${n} new hint${n === 1 ? "" : "s"} for ${esc(p.name)}`] : []), ...(isNewAbout(p) ? [`new ideas from ${esc(p.name)}`] : [])];
-  });
-  // Who else is on a person is said on their page, next to the tick it belongs to: on a row it can't say
-  // whether it's the gift or the book, and "with Jack" on Rob's row read as Jack splitting Rob's gift.
-  const rows = people.map((p) => personRow(p)).join("");
-  return `<h2>Shopping</h2>${checklist}
-    ${news.length ? `<p class="news">✨ Since your last visit: ${news.join(" · ")}</p>` : ""}
-    <div class="section-head"><h3 class="ch">Your list</h3><button class="link" data-action="edit-assignment">Change</button></div>
-    <div class="card list">${rows}</div>
+  const ids = new Set([...a.gifts, ...(a.book ? coupleOf(a.book) || [a.book] : [])]);
+  const mine = state.people.filter((p) => ids.has(p.id));
+  const others = state.people.filter((p) => !ids.has(p.id));
+  const row = (p) => personRow(p, p.hints.length ? `<span class="count">${p.hints.length} hint${p.hints.length === 1 ? "" : "s"}</span>` : "");
+  const yours = editingAssignment
+    ? `<div class="card"><p class="intro" style="margin-top:0">Tick the people from Anne's text.</p>${picker(state.me.id, a, true)}</div>`
+    : mine.length ? `<div class="card list">${mine.map(row).join("")}</div>`
+    : `<div class="card none"><p class="empty">You haven't added anyone yet.</p><button class="btn outline" data-action="edit-assignment">Add who you're buying for</button></div>`;
+  return `<h2>Wishlists</h2><p class="intro">View people's wishlist or leave a hint for what others should get them</p>
+    <div class="section-head"><h3 class="ch">You're buying for</h3>${mine.length && !editingAssignment ? `<button class="link" data-action="edit-assignment">Change</button>` : ""}</div>
+    ${yours}
+    <h3 class="ch next">Everyone else</h3>
+    <div class="card list">${others.map(row).join("")}</div>
     <p class="note">🔒 ${seenBy()}</p>`;
 }
 const seenBy = () => (state.isOrganizer ? "Only you can see who you're buying for." : "Only you and Anne can see who you're buying for.");
-
-// ── People ───────────────────────────────────────────────────────────────────
-
-function peopleTab() {
-  const adults = state.people.filter((p) => !p.kid), kids = state.people.filter((p) => p.kid);
-  const row = (p) => personRow(p, p.hints.length ? `<span class="count">${p.hints.length} hint${p.hints.length === 1 ? "" : "s"}</span>` : "");
-  return `<h2>People</h2><p class="intro">Read anyone's wish list, and leave a secret hint they won't see.</p>
-    <div class="card list">${adults.map(row).join("")}</div>
-    ${kids.length ? `<h3 class="ch">Kids</h3><p class="intro">Nobody's assigned the kids — a gift for them is a bonus.</p><div class="card list">${kids.map(row).join("")}</div>` : ""}`;
-}
 
 // ── A person ─────────────────────────────────────────────────────────────────
 
@@ -524,11 +528,11 @@ function personPage(id) {
   const p = personOf(id);
   const kinds = myKinds(p);
   const bookFirst = kinds.includes("book") && !kinds.includes("gift");
-  const back = lastList === "people" ? "People" : "Shopping";
-  return `<a class="back" href="#${lastList}">‹ ${back}</a>
+  return `<a class="back" href="#wishlists">‹ Wishlists</a>
     <h2 class="pn">${esc(p.name)}${isNewAbout(p) ? `<span class="tag new">Updated</span>` : ""}</h2>
     ${kinds.length ? `<div class="ticks">${kinds.map((k) => tickLine(p, k)).join("")}</div>` : ""}
     <div class="card answers">${answers(p, { bookFirst })}</div>
+    ${gottenSection(p)}
     <div class="card">${hintsSection(p)}</div>`;
 }
 
@@ -545,24 +549,29 @@ function detailFields(id, details, group) {
       `<button type="button" data-action="chip" data-value="${esc(c)}" aria-pressed="${value === c}">${esc(c)}</button>`).join("")}</div>` : "";
     const inputID = `d-${id}-${f.key}`;
     return `<div><label for="${esc(inputID)}">${esc(f.label)}</label>${draftInput(k, details[f.key] || "",
-      `id="${esc(inputID)}" data-detail="${esc(f.key)}" maxlength="${state.detailMax || 400}" autocomplete="off" placeholder="e.g. ${esc(f.placeholder)}"`)}${chips}</div>`;
+      `id="${esc(inputID)}" data-detail="${esc(f.key)}" maxlength="${state.detailMax || 400}" autocomplete="off"${f.placeholder ? ` placeholder="e.g. ${esc(f.placeholder)}"` : ""}`)}${chips}</div>`;
   }).join("");
 }
 
-/** The four parts of About me, each folded to one line that says how far along it is. One Save for all four. */
-function aboutEditor(id, about) {
+/**
+ * About me: gift ideas in the open at the top, then sizes, good-to-know and books folded underneath. A folded
+ * section says "Empty" until something's in it, and nothing after that. One Save for all of it.
+ */
+function aboutEditor(id, about, between = "") {
   const d = about.details || {};
+  const empty = (n) => (n === 0 ? `<span class="st">Empty</span>` : "");
   const count = (group) => fieldsIn(group).filter((f) => d[f.key]).length;
-  const status = (n, of) => (n === 0 ? `<span class="st">Empty</span>` : n === of ? `<span class="st ok">Done</span>` : `<span class="st">${n} of ${of}</span>`);
   const fold = (key, icon, title, st, body) => `<details class="fold" data-fold="${id}:${key}" ${openFolds.has(`${id}:${key}`) ? "open" : ""}>
     <summary><span class="fi" aria-hidden="true">${icon}</span><span class="ft">${title}</span>${st}</summary><div class="fb">${body}</div></details>`;
-  const sizes = fieldsIn("sizes"), likes = fieldsIn("likes");
-  return `<div class="card editor" data-about="${esc(id)}">
-    ${fold("gift", "🎁", "Gift ideas", status(about.gift.trim() ? 1 : 0, 1), `${draftArea(`about:${id}:gift`, about.gift, `name="gift" placeholder="${esc(PROMPTS.gift.placeholder)}"`)}`)}
-    ${fold("sizes", "📏", "Sizes", status(count("sizes"), sizes.length), `<p class="hint-text">Whatever you'd tell a store clerk. Skip any you'd rather not share.</p><div class="details">${detailFields(id, d, "sizes")}</div>`)}
-    ${fold("likes", "💡", "Good to know", status(count("likes"), likes.length), `<p class="hint-text">The small things that make a gift feel like it's for you.</p><div class="details">${detailFields(id, d, "likes")}</div>`)}
-    ${fold("book", "📕", "Book ideas", status(about.book.trim() ? 1 : 0, 1), `${draftArea(`about:${id}:book`, about.book, `name="book" placeholder="${esc(PROMPTS.book.placeholder)}"`)}`)}
-    <div class="actions"><button class="btn" data-action="save-about">Save</button><span class="status"></span></div></div>`;
+  return `<div data-about="${esc(id)}">
+    <div class="card giftbox"><label class="sh" for="gift-${esc(id)}"><span aria-hidden="true">🎁</span>Gift ideas</label>
+      ${draftArea(`about:${id}:gift`, about.gift, `id="gift-${esc(id)}" name="gift" placeholder="${esc(PROMPTS.gift.placeholder)}"`)}</div>
+    ${between}
+    <div class="card editor">
+    ${fold("sizes", "📏", "Sizes", empty(count("sizes")), `<div class="details">${detailFields(id, d, "sizes")}</div>`)}
+    ${fold("likes", "💡", "Good to know", empty(count("likes")), `<div class="details">${detailFields(id, d, "likes")}</div>`)}
+    ${fold("book", "📕", "Book ideas", empty(about.book.trim() ? 1 : 0), `${draftArea(`about:${id}:book`, about.book, `name="book"`)}`)}
+    <div class="actions"><button class="btn" data-action="save-about">Save</button><span class="status"></span></div></div></div>`;
 }
 
 function meTab(kidID) {
@@ -577,8 +586,8 @@ function meTab(kidID) {
         <button class="btn" data-action="survey">Start the survey</button><button class="link" data-action="fill-yourself">or fill it in yourself</button></div>`
     : "";
   const kids = state.people.filter((p) => p.kid && p.canEdit);
-  return `<h2>What you'd like</h2><p class="intro">Whoever's buying for you reads this — and so can everyone else.</p>
-    ${survey}${aboutEditor(state.me.id, state.me.about)}
+  return `<h2>What you'd like</h2><p class="intro">Help people get the perfect gift for you by sharing some details below</p>
+    ${aboutEditor(state.me.id, state.me.about, survey)}
     ${empty ? "" : `<p class="retake">Want ideas? <button class="link" data-action="survey">Take the 90-second survey</button></p>`}
     ${kids.length ? `<h3 class="ch">Also yours to fill in</h3><div class="card list">${kids.map((k) =>
       `<a class="prow" href="#me/${esc(k.id)}"><span class="pname">${esc(k.name)}</span><span class="pmeta">${aboutEmpty(k.about) ? `<span class="count">Not started</span>` : ""}</span><span class="chev" aria-hidden="true"></span></a>`).join("")}</div>` : ""}`;
@@ -621,17 +630,16 @@ function organizerTab() {
 
 function render() {
   const r = route();
-  if (r.tab === "shop" || r.tab === "people") lastList = r.tab;
   $("#hello").textContent = `Hi, ${state.me.name}`;
   const nav = $("#tabs");
   nav.hidden = false;
   nav.innerHTML = `<div class="seg">${tabs().map((t) => `<a href="#${t.id}" ${t.id === r.tab ? `aria-current="page"` : ""}>${t.label}</a>`).join("")}</div>`;
   $("#view").innerHTML = r.person ? personPage(r.person)
     : r.tab === "me" ? meTab(r.kid)
-    : { shop: shopTab, people: peopleTab, organizer: organizerTab }[r.tab]();
+    : { wishlists: wishlistsTab, organizer: organizerTab }[r.tab]();
 }
 
-addEventListener("hashchange", () => { if (state) { hintFormFor = null; editingAssignment = false; render(); scrollTo(0, 0); } });
+addEventListener("hashchange", () => { if (state) { hintFormFor = null; replyFormFor = null; editingAssignment = false; render(); scrollTo(0, 0); } });
 
 function toast(text) {
   const t = $("#toast");
@@ -654,6 +662,10 @@ async function run(button, status, work, { clear = [], done = "Saved" } = {}) {
     button.disabled = false;
   }
 }
+
+$("#view").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.closest(".gotnote")) { e.preventDefault(); e.target.closest(".gotnote").querySelector("[data-action=save-note]").click(); }
+});
 
 $("#view").addEventListener("input", (e) => {
   if (e.target.dataset.draft) drafts.set(e.target.dataset.draft, e.target.value);
@@ -678,7 +690,7 @@ $("#view").addEventListener("click", async (e) => {
     return;
   }
   if (action === "edit-assignment") { editingAssignment = true; return render(); }
-  if (action === "fill-yourself") { openFolds.add(`${state.me.id}:gift`); render(); return $("[data-about] textarea[name=gift]")?.focus(); }
+  if (action === "fill-yourself") return $("[data-about] textarea[name=gift]")?.focus();
   if (action === "show-hint-form") { hintFormFor = button.dataset.for; render(); return $("[data-add-hint] textarea")?.focus(); }
   if (action === "hide-hint-form") { hintFormFor = null; return render(); }
   if (action === "edit-giver") { editingGiver = button.dataset.giver; return render(); }
@@ -713,7 +725,34 @@ $("#view").addEventListener("click", async (e) => {
     return run(button, status, async () => { await api("/hints", "POST", { subject: box.dataset.addHint, text }); hintFormFor = null; },
       { clear: ["hint:" + box.dataset.addHint], done: "Hint added" });
   }
+  if (action === "save-note") {
+    const box = button.closest("[data-note-for]");
+    const key = `note:${box.dataset.noteFor}:${box.dataset.kind}`;
+    return run(button, status, () => api("/bought", "PUT", { person: box.dataset.noteFor, kind: box.dataset.kind, bought: true, note: $("input", box).value }),
+      { clear: [key] });
+  }
+  // Replies before hints: a reply sits inside its hint, so the hint is the closest [data-hint] to it too.
+  const reply = button.closest("[data-reply]");
+  if (action === "edit-reply") {
+    const current = $(".text", reply).textContent;
+    const text = prompt("Edit your reply", current);
+    if (text === null || !text.trim() || text === current) return;
+    return run(button, null, () => api(`/replies/${reply.dataset.reply}`, "PUT", { text }));
+  }
+  if (action === "delete-reply") {
+    if (!confirm("Delete this reply?")) return;
+    return run(button, null, () => api(`/replies/${reply.dataset.reply}`, "DELETE", {}), { done: "Reply deleted" });
+  }
   const hint = button.closest("[data-hint]");
+  if (action === "show-reply-form") { replyFormFor = Number(hint.dataset.hint); render(); return $("[data-add-reply] textarea")?.focus(); }
+  if (action === "hide-reply-form") { replyFormFor = null; return render(); }
+  if (action === "add-reply") {
+    const box = button.closest("[data-add-reply]");
+    const text = $("textarea", box).value.trim();
+    if (!text) return;
+    return run(button, status, async () => { await api(`/hints/${box.dataset.addReply}/replies`, "POST", { text }); replyFormFor = null; },
+      { clear: ["reply:" + box.dataset.addReply], done: "Reply added" });
+  }
   if (action === "edit-hint") {
     const current = $(".text", hint).textContent;
     const text = prompt("Edit your hint", current);
@@ -721,7 +760,7 @@ $("#view").addEventListener("click", async (e) => {
     return run(button, null, () => api(`/hints/${hint.dataset.hint}`, "PUT", { text }));
   }
   if (action === "delete-hint") {
-    if (!confirm("Delete this hint?")) return;
+    if (!confirm(hint.querySelector(".replies") ? "Delete this hint and its replies?" : "Delete this hint?")) return;
     return run(button, null, () => api(`/hints/${hint.dataset.hint}`, "DELETE", {}), { done: "Hint deleted" });
   }
 });
@@ -823,8 +862,10 @@ $("#view").addEventListener("change", async (e) => {
   box.disabled = true;
   try {
     await api("/bought", "PUT", { person: box.dataset.for, kind: box.dataset.bought, bought: box.checked });
+    if (!box.checked) drafts.delete(`note:${box.dataset.for}:${box.dataset.bought}`);
     await load();
     toast(box.checked ? "Got it ✓" : "Unticked");
+    if (box.checked) $(`[data-note-for="${CSS.escape(box.dataset.for)}"][data-kind="${box.dataset.bought}"] input`)?.focus();
   } catch {
     box.checked = !box.checked;
     box.disabled = false;

@@ -7,6 +7,7 @@ const APP = "ss";
 const COOKIE = "__Host-ms_ss";
 const MAX_ABOUT = 4000;
 const MAX_HINT = 2000;
+const MAX_NOTE = 300;
 
 const SEC = {
   "Cache-Control": "private, no-store",
@@ -67,12 +68,13 @@ export function d1Store(db) {
       ]);
     },
     async getAllBought() {
-      const { results } = await db.prepare("SELECT giver_id, receiver_id, kind FROM bought").all();
-      return results.map((r) => ({ giver: r.giver_id, receiver: r.receiver_id, kind: r.kind }));
+      const { results } = await db.prepare("SELECT giver_id, receiver_id, kind, note FROM bought").all();
+      return results.map((r) => ({ giver: r.giver_id, receiver: r.receiver_id, kind: r.kind, note: r.note || "" }));
     },
-    async setBought(giver, receiver, kind, on, now) {
+    /** `note` null means "not sent": a tick from a page that knows nothing of notes keeps the one already saved. */
+    async setBought(giver, receiver, kind, on, now, note = null) {
       await (on
-        ? db.prepare("INSERT INTO bought (giver_id, receiver_id, kind, updated_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(giver_id, receiver_id, kind) DO UPDATE SET updated_at = ?4").bind(giver, receiver, kind, now)
+        ? db.prepare("INSERT INTO bought (giver_id, receiver_id, kind, updated_at, note) VALUES (?1, ?2, ?3, ?4, COALESCE(?5, '')) ON CONFLICT(giver_id, receiver_id, kind) DO UPDATE SET updated_at = ?4, note = COALESCE(?5, note)").bind(giver, receiver, kind, now, note)
         : db.prepare("DELETE FROM bought WHERE giver_id = ?1 AND receiver_id = ?2 AND kind = ?3").bind(giver, receiver, kind)
       ).run();
     },
@@ -89,7 +91,32 @@ export function d1Store(db) {
       return r.meta.changes;
     },
     async deleteHint(id, author) {
-      const r = await db.prepare("DELETE FROM hints WHERE id = ?1 AND author_id = ?2").bind(id, author).run();
+      // Replies go with their hint, in the same transaction — but only if it really was the author's to delete.
+      const [, r] = await db.batch([
+        db.prepare("DELETE FROM hint_replies WHERE hint_id = ?1 AND EXISTS (SELECT 1 FROM hints WHERE id = ?1 AND author_id = ?2)").bind(id, author),
+        db.prepare("DELETE FROM hints WHERE id = ?1 AND author_id = ?2").bind(id, author),
+      ]);
+      return r.meta.changes;
+    },
+    async getReplies() {
+      const { results } = await db.prepare("SELECT id, hint_id, author_id, text, updated_at FROM hint_replies ORDER BY created_at, id").all();
+      return results.map((r) => ({ id: r.id, hint: r.hint_id, author: r.author_id, text: r.text, updated: r.updated_at }));
+    },
+    /** The hint's subject, or null if there's no such hint. */
+    async hintSubject(id) {
+      const r = await db.prepare("SELECT subject_id FROM hints WHERE id = ?1").bind(id).first();
+      return r ? r.subject_id : null;
+    },
+    async addReply(hint, author, text, now) {
+      const r = await db.prepare("INSERT INTO hint_replies (hint_id, author_id, text, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?4)").bind(hint, author, text, now).run();
+      return r.meta.last_row_id;
+    },
+    async updateReply(id, author, text, now) {
+      const r = await db.prepare("UPDATE hint_replies SET text = ?3, updated_at = ?4 WHERE id = ?1 AND author_id = ?2").bind(id, author, text, now).run();
+      return r.meta.changes;
+    },
+    async deleteReply(id, author) {
+      const r = await db.prepare("DELETE FROM hint_replies WHERE id = ?1 AND author_id = ?2").bind(id, author).run();
       return r.meta.changes;
     },
   };
@@ -188,7 +215,7 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
     const canEditAbout = (id) => id === me.id || roster.KIDS.some((k) => k.id === id && k.parents.includes(me.id));
 
     if (route === "/me" && request.method === "GET") {
-      const [about, assignment, hints, all, boughtRows] = await Promise.all([db.getAbout(), db.getAssignment(me.id), db.getHints(), db.getAllAssignments(), db.getAllBought()]);
+      const [about, assignment, hints, all, boughtRows, replies] = await Promise.all([db.getAbout(), db.getAssignment(me.id), db.getHints(), db.getAllAssignments(), db.getAllBought(), db.getReplies()]);
       const bought = boughtRows.map(norm);
       const hasBought = (giver, receiver, kind) => bought.some((b) => b.giver === giver && b.receiver === receiver && b.kind === kind);
       // For each person you're buying for, whoever else is buying them the same kind of thing — and whether
@@ -215,8 +242,8 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
         isOrganizer: isOrganizer,
         // Only the caller's own rows. Anybody else's are reachable only through the organizer routes below.
         assignment: shape(assignment),
-        // Your own ticks only.
-        bought: bought.filter((b) => b.giver === me.id).map(({ receiver, kind }) => ({ person: receiver, kind })),
+        // Your own ticks only, each with what you said you got.
+        bought: bought.filter((b) => b.giver === me.id).map(({ receiver, kind, note }) => ({ person: receiver, kind, note })),
         collaborators,
         // Everybody but the caller. **Hints about the caller are never in this list** — the person they're
         // about is the one person who must not see them.
@@ -230,7 +257,19 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
             about: aboutOf(p.id),
             hints: hints
               .filter((h) => h.subject === p.id)
-              .map((h) => ({ id: h.id, author: person(h.author)?.name ?? "Someone", mine: h.author === me.id, text: h.text, updated: h.updated })),
+              .map((h) => ({
+                id: h.id, author: person(h.author)?.name ?? "Someone", mine: h.author === me.id, text: h.text, updated: h.updated,
+                // A reply is as hidden as its hint: this list never reaches the hint's subject.
+                replies: replies.filter((r) => r.hint === h.id)
+                  .map((r) => ({ id: r.id, author: person(r.author)?.name ?? "Someone", mine: r.author === me.id, text: r.text, updated: r.updated })),
+              })),
+            // What's already been got for them, so nobody doubles up. **No giver** — a name here would tell
+            // everybody who has whom. Never about you: a gift for you is skipped above (you aren't in `people`),
+            // and a book is skipped when it's your couple's.
+            gotten: bought
+              .filter((b) => b.note && (b.kind === "gift" ? b.receiver === p.id : !p.kid && b.receiver === bookKey(p.id) && !bookPeople(p.id).includes(me.id)))
+              .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "gift" ? -1 : 1))
+              .map((b) => ({ kind: b.kind, note: b.note, mine: b.giver === me.id })),
           })),
       });
     }
@@ -277,13 +316,14 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
 
     if (route === "/bought" && request.method === "PUT") {
       const body = await readJSON(request);
-      const { person: target, kind, bought: on } = body || {};
+      const { person: target, kind, bought: on, note } = body || {};
       if (typeof target !== "string" || typeof on !== "boolean" || (kind !== "gift" && kind !== "book")) return bad();
+      if (note !== undefined && (typeof note !== "string" || note.length > MAX_NOTE)) return bad();
       // Anybody but yourself — an assignment, a kid you picked something up for anyway. A book is adults only,
       // and is the couple's book when there is one.
       const p = person(target);
       if (!p || p.id === me.id || (kind === "book" && (p.kid || bookPeople(p.id).includes(me.id)))) return bad();
-      await db.setBought(me.id, kind === "book" ? bookKey(p.id) : p.id, kind, on, t);
+      await db.setBought(me.id, kind === "book" ? bookKey(p.id) : p.id, kind, on, t, note === undefined ? null : note.trim());
       return json({ ok: true });
     }
 
@@ -308,6 +348,29 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
       const text = body && body.text;
       if (typeof text !== "string" || !text.trim() || text.length > MAX_HINT) return bad();
       return (await db.updateHint(id, me.id, text.trim(), t)) ? json({ ok: true }) : json({ error: "not found" }, 404);
+    }
+
+    const replyTo = route.match(/^\/hints\/(\d{1,12})\/replies$/);
+    if (replyTo && request.method === "POST") {
+      const body = await readJSON(request);
+      const text = body && body.text;
+      if (typeof text !== "string" || !text.trim() || text.length > MAX_HINT) return bad();
+      const hint = Number(replyTo[1]);
+      // The subject can't see the hint, so for them it doesn't exist — the same 404 as a hint that never did.
+      const subject = await db.hintSubject(hint);
+      if (!subject || subject === me.id) return json({ error: "not found" }, 404);
+      const id = await db.addReply(hint, me.id, text.trim(), t);
+      return json({ ok: true, id });
+    }
+
+    const replyRoute = route.match(/^\/replies\/(\d{1,12})$/);
+    if (replyRoute && (request.method === "PUT" || request.method === "DELETE")) {
+      const id = Number(replyRoute[1]);
+      if (request.method === "DELETE") return (await db.deleteReply(id, me.id)) ? json({ ok: true }) : json({ error: "not found" }, 404);
+      const body = await readJSON(request);
+      const text = body && body.text;
+      if (typeof text !== "string" || !text.trim() || text.length > MAX_HINT) return bad();
+      return (await db.updateReply(id, me.id, text.trim(), t)) ? json({ ok: true }) : json({ error: "not found" }, 404);
     }
 
     return json({ error: "not found" }, 404);
