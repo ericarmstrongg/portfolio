@@ -1,6 +1,7 @@
 import { verifyKey } from "./lib/miniappkey.js";
 import * as realRoster from "./roster.js";
 import { DENIED_HTML } from "./denied.js";
+import { whereFrom, withTheme } from "./theme.js";
 import { DETAIL_FIELDS, MAX_DETAIL, parseDetails, readDetails } from "./details.js";
 
 const APP = "ss";
@@ -16,8 +17,13 @@ const SEC = {
   "X-Content-Type-Options": "nosniff",
 };
 
+// Each page's theme-colour pair (the iOS status-bar tint): its light sky, then its night sky.
+const PAGE_COLORS = { light: "#e3ecf6", dark: "#0a1422" };
+const DENIED_COLORS = { light: "#dfe9f5", dark: "#0a1422" };
+
 // A person who opened the page gets an explanation; a script calling the API gets a status. Neither says why.
-const deniedPage = () => new Response(DENIED_HTML, { status: 403, headers: { ...SEC, "Content-Type": "text/html; charset=utf-8" } });
+const deniedPage = (where) =>
+  new Response(withTheme(DENIED_HTML, where, DENIED_COLORS), { status: 403, headers: { ...SEC, "Content-Type": "text/html; charset=utf-8" } });
 const denied = () => new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { ...SEC, "Content-Type": "application/json" } });
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...SEC, "Content-Type": "application/json" } });
@@ -168,7 +174,9 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
 
     const t = now();
     const verify = (k) => verifyKey(k, { secret: env.MINIAPP_KEY_SECRET, app: APP, now: t });
-    const refuse = url.pathname.startsWith("/ss/api/") ? denied : deniedPage;
+    // Where the visitor roughly is, for dark-after-sunset. Cloudflare's IP lookup; US Central when it has none.
+    const where = whereFrom(request.cf);
+    const refuse = url.pathname.startsWith("/ss/api/") ? denied : () => deniedPage(where);
 
     // 1. Exchange ?k= for a cookie, then drop it from the URL.
     if (url.searchParams.has("k")) {
@@ -198,7 +206,13 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
       if (url.pathname === "/ss/survey.js") {
         return withSec(await env.ASSETS.fetch(new Request(new URL("/ss/survey.js", url), { method: "GET" })));
       }
-      return withSec(await env.ASSETS.fetch(new Request(new URL("/ss/", url), { method: "GET" })));
+      const page = await env.ASSETS.fetch(new Request(new URL("/ss/", url), { method: "GET" }));
+      if (!page.ok) return withSec(page);
+      // The page is never cached (SEC says no-store), so stamping this visitor's sky into it is safe.
+      const res = withSec(new Response(withTheme(await page.text(), where, PAGE_COLORS), page));
+      res.headers.delete("Content-Length");
+      res.headers.delete("ETag");
+      return res;
     }
 
     const db = store(env);
