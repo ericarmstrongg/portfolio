@@ -23,7 +23,7 @@ export const ADULTS = [
   { id: "luisa", name: "Luisa", uid: "gMhNN0ukeUgo6woyhfQOgGRUr922" }, // mlarmstrong22@
   { id: "tom", name: "Tom", uid: "8kglVNp82tRZEGnEshOe9bMzhSj2" }, // lapinski.thomas@
   { id: "jack", name: "Jack", uid: "P5bZes57y2Ut8Bzn5uNIRYEhVfv2" }, // jca.armstrong@
-  { id: "ian", name: "Ian", uid: "PLACEHOLDER_ian" }, // no Majestic account in prod as of 27 Nov — fill in once he signs up
+  { id: "ian", name: "Ian", uid: "sAyrGBK0ZLUFUgNzmebzaResM0q1" }, // iman.armstrong@ (joined the trip 10 Dec)
 ];
 
 // Anne makes the assignments every year. An organizer can read and set **anybody's** assignment, so this
