@@ -197,7 +197,7 @@ export function createHandler({ roster = realRoster, now = () => Math.floor(Date
     // 2. Everything else needs a valid cookie for a rostered adult.
     const claims = await verify(readCookie(request, COOKIE));
     if (!claims || claims.trip !== roster.TRIP) return refuse();
-    const me = roster.ADULTS.find((a) => a.uid === claims.uid);
+    const me = roster.ADULTS.find((a) => a.uid === claims.uid || a.altUids?.includes(claims.uid));
     if (!me) return refuse();
 
     if (!url.pathname.startsWith("/ss/api/")) {

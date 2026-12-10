@@ -4,6 +4,7 @@
 // a wrong uid shows that person somebody else's assignment and the hints written about them, which is the one
 // failure this page exists to prevent. A PLACEHOLDER can't match any real account, so leaving one in only means
 // that person gets "no permission" — they still appear as somebody you can buy for and write hints about.
+// `altUids` lists any other prod accounts of the same person (say, Google and Sign in with Apple); the same care applies.
 //
 // Kids have no accounts. Their "about" is written by the adults in `parents`, and they are never anybody's
 // assignment: gifts and books for them are welcome but optional.
@@ -11,7 +12,9 @@
 export const TRIP = "SgAs5X6noG0zjU8Z8jrK"; // "Steamboat Xmas ‘26" in prod (majestic-c3bcc). Everyone must be a member of it.
 
 export const ADULTS = [
-  { id: "rob", name: "Rob", uid: "lDbk1W7DEcb1gJGuNfTedvW3o202" }, // rob.strong.arm@
+  // Rob has two Majestic accounts: Google (rob.strong.arm@) and Sign in with Apple (5ydjkv97g8@privaterelay.appleid.com),
+  // the one that is a member of the trip as of 9 Dec. Either gets him in.
+  { id: "rob", name: "Rob", uid: "lDbk1W7DEcb1gJGuNfTedvW3o202", altUids: ["KTU9PWuHcFeX3gqzrNyQzPAile32"] },
   { id: "laura", name: "Laura", uid: "XhcOE9z3WmVSnuss0MbnjNJkAKc2" }, // laura.armstrong725@
   { id: "anne", name: "Anne", uid: "zJ5D38iXMrZmrYG3UAsaxXlkc8C3" }, // aarmstrong68@
   { id: "robbie", name: "Robbie", uid: "kCXQIHM8kndX56vjjVbm3Wuw1ut2" }, // rw3.armstrong@

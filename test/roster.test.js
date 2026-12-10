@@ -14,7 +14,7 @@ test("ids are unique across adults and kids", () => {
 });
 
 test("no two adults share a uid — one account must never resolve to two people", () => {
-  const uids = roster.ADULTS.map((a) => a.uid);
+  const uids = roster.ADULTS.flatMap((a) => [a.uid, ...(a.altUids ?? [])]);
   assert.equal(new Set(uids).size, uids.length);
 });
 

@@ -71,6 +71,15 @@ test("bare visit, garbage and tampered keys get 403", async () => {
   assert.equal((await h(req("/ss/?k=" + k.slice(0, -2) + "zz"), env)).status, 403);
   assert.equal((await h(req("/ss/", { headers: { Cookie: "__Host-ms_ss=junk" } }), env)).status, 403);
 });
+test("a second account listed in altUids signs in as the same person", async () => {
+  const r2 = { ...roster, ADULTS: roster.ADULTS.map((a) => (a.id === "rob" ? { ...a, altUids: ["uid_rob_apple"] } : a)) };
+  const s = mem();
+  const h = createHandler({ roster: r2, now: () => now, store: () => s });
+  const res = await h(req("/ss/?k=" + (await key("uid_rob_apple"))), env);
+  assert.equal(res.status, 302);
+  const view = await me(h, res.headers.get("Set-Cookie").split(";")[0]);
+  assert.equal(view.me.id, "rob");
+});
 test("a refused visit gets the same explanatory page whatever the reason, naming nobody", async () => {
   const h = mk();
   const pages = [];
